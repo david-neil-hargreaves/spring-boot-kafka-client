@@ -120,6 +120,11 @@
             <artifactId>graphql-java-annotations</artifactId>
             <version>3.0.3</version>
         </dependency>
+        <dependency>
+            <groupId>io.springfox</groupId>
+            <artifactId>springfox-boot-starter</artifactId>
+            <version>3.0.0</version>
+        </dependency>
     </dependencies>
 
     <build>
@@ -226,7 +231,15 @@
                 <version>3.1.1</version>
             </plugin>
 
+            <!-- Sonar Qube -->
+            <plugin>
+                <groupId>org.sonarsource.scanner.maven</groupId>
+                <artifactId>sonar-maven-plugin</artifactId>
+                <version>3.4.0.905</version>
+            </plugin>
+
         </plugins>
+
     </build>
 
     <reporting>
