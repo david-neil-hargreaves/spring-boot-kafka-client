@@ -1,0 +1,8 @@
+# Ignore all the target build files.
+target
+
+# Ignore all data.
+data
+
+# Ignore all files specific to the IntelliJ I.D.E.
+.idea

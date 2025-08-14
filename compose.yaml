@@ -1,0 +1,99 @@
+services:
+
+  app:
+    image: 'spring-boot-kafka-client:latest'
+    container_name: app
+    build:
+      context: .
+    depends_on:
+      - db
+      - kafka
+    # This depends_on attribute would work even if placed after the environment.
+    # Placing it before environment as a standard - see kafka below.
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=example
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/postgres
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=example
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
+    ports:
+      - "8081:8081"
+
+  db:
+    image: postgres
+    container_name: db
+    restart: always
+    shm_size: 128mb
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: example
+      POSTGRES_DB: postgres
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "8082:8082"
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    # Defining the volumes here means that data persists even when the container is stopped or even deleted.
+    # /var/lib/postgresql/data is the path in the container and must be exactly that.
+    # ./data/postgres is the path on the host.  It can be anywhere.  Here mapped within the spring-boot-kafka-client application.
+
+  adminer:
+    image: adminer
+    container_name: adminer
+    restart: always
+    ports:
+      - "8080:8080"
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+    volumes:
+      - ./data/zookeeper/data:/var/lib/zookeeper/data
+      - ./data/zookeeper/log:/var/lib/zookeeper/log
+    # Defining the volumes here means that data persists even when the container is stopped or even deleted.
+    # /var/lib/zookeeper/data and /var/lib/zookeeper/log are the paths in the container and must be exactly those.
+    # ./data/zookeeper is the path on the host.  It can be anywhere.  Here mapped within the spring-boot-kafka-client application.
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: kafka
+    depends_on:
+      - zookeeper
+    # It is necessary to put the depends_on attribute here rather than after the environment as otherwise the connection to Zookeeper cannot be made.
+    environment:
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: LISTENER_INTERNAL://kafka:29092,LISTENER_EXTERNAL://kafka:9092
+      KAFKA_ADVERTISED_LISTENERS: LISTENER_INTERNAL://kafka:29092,LISTENER_EXTERNAL://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: LISTENER_INTERNAL:PLAINTEXT,LISTENER_EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: LISTENER_INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    volumes:
+      - ./data/kafka:/var/lib/kafka/data
+    # Defining the volumes here means that data persists even when the container is stopped or even deleted.
+    # /var/lib/kafka/data is the path in the container and must be exactly that.
+    # ./data/kafka is the path on the host.  It can be anywhere.  Here mapped within the spring-boot-kafka-client application.
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui
+    depends_on:
+      - kafka
+    # This depends_on attribute would work even if placed after the environment.
+    # Placing it before environment as a standard - see kafka above.
+    environment:
+      - KAFKA_CLUSTERS_0_NAME=local
+      - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:29092
+      - DYNAMIC_CONFIG_ENABLED="true"
+    ports:
+      - "28080:8080"
+      # The first port (28080) is the actual one which will be used.
+      # The second port (8080) is the standard one for this image.  It has to be 8080.
